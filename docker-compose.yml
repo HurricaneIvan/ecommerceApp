@@ -1,0 +1,159 @@
+# Full microservices stack: 4 Postgres instances (one per service, database-per-
+# service pattern), 4 domain services, and the API gateway.
+#
+# Postgres images are pulled via mirror.gcr.io because this host cannot reach the
+# default Docker Hub blob CDN. The service images build from each service's
+# Dockerfile, which uses the same mirror for its base images.
+#
+#   docker compose up --build
+#
+# The gateway is published on localhost:8080 — the frontend's Vite proxy already
+# targets that, so `cd frontend && npm run dev` works unchanged.
+
+services:
+  # ---- Databases (one per service) ---------------------------------------
+  product-db:
+    image: mirror.gcr.io/library/postgres:16
+    environment:
+      POSTGRES_DB: productdb
+      POSTGRES_USER: product
+      POSTGRES_PASSWORD: product
+    ports:
+      - "5432:5432"
+    volumes:
+      - product-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U product -d productdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  user-db:
+    image: mirror.gcr.io/library/postgres:16
+    environment:
+      POSTGRES_DB: userdb
+      POSTGRES_USER: usersvc
+      POSTGRES_PASSWORD: usersvc
+    ports:
+      - "5433:5432"
+    volumes:
+      - user-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U usersvc -d userdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  cart-db:
+    image: mirror.gcr.io/library/postgres:16
+    environment:
+      POSTGRES_DB: cartdb
+      POSTGRES_USER: cartsvc
+      POSTGRES_PASSWORD: cartsvc
+    ports:
+      - "5434:5432"
+    volumes:
+      - cart-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cartsvc -d cartdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  order-db:
+    image: mirror.gcr.io/library/postgres:16
+    environment:
+      POSTGRES_DB: orderdb
+      POSTGRES_USER: ordersvc
+      POSTGRES_PASSWORD: ordersvc
+    ports:
+      - "5435:5432"
+    volumes:
+      - order-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ordersvc -d orderdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ---- Services ----------------------------------------------------------
+  product-service:
+    build: ./product-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://product-db:5432/productdb
+      SPRING_DATASOURCE_USERNAME: product
+      SPRING_DATASOURCE_PASSWORD: product
+    ports:
+      - "8081:8081"
+    depends_on:
+      product-db:
+        condition: service_healthy
+
+  user-service:
+    build: ./user-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://user-db:5432/userdb
+      SPRING_DATASOURCE_USERNAME: usersvc
+      SPRING_DATASOURCE_PASSWORD: usersvc
+    ports:
+      - "8082:8082"
+    depends_on:
+      user-db:
+        condition: service_healthy
+
+  cart-service:
+    build: ./cart-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://cart-db:5432/cartdb
+      SPRING_DATASOURCE_USERNAME: cartsvc
+      SPRING_DATASOURCE_PASSWORD: cartsvc
+      SERVICES_PRODUCT_URL: http://product-service:8081
+      SERVICES_USER_URL: http://user-service:8082
+    ports:
+      - "8083:8083"
+    depends_on:
+      cart-db:
+        condition: service_healthy
+      product-service:
+        condition: service_started
+      user-service:
+        condition: service_started
+
+  order-service:
+    build: ./order-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://order-db:5432/orderdb
+      SPRING_DATASOURCE_USERNAME: ordersvc
+      SPRING_DATASOURCE_PASSWORD: ordersvc
+      SERVICES_CART_URL: http://cart-service:8083
+      SERVICES_USER_URL: http://user-service:8082
+    ports:
+      - "8084:8084"
+    depends_on:
+      order-db:
+        condition: service_healthy
+      cart-service:
+        condition: service_started
+      user-service:
+        condition: service_started
+
+  api-gateway:
+    build: ./api-gateway
+    environment:
+      SERVICES_PRODUCT_URL: http://product-service:8081
+      SERVICES_USER_URL: http://user-service:8082
+      SERVICES_CART_URL: http://cart-service:8083
+      SERVICES_ORDER_URL: http://order-service:8084
+    ports:
+      - "8080:8080"
+    depends_on:
+      - product-service
+      - user-service
+      - cart-service
+      - order-service
+
+volumes:
+  product-db-data:
+  user-db-data:
+  cart-db-data:
+  order-db-data:
