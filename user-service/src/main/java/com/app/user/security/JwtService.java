@@ -16,7 +16,7 @@ public class JwtService {
     private final long expirationMs;
 
     public JwtService(
-            @Value("${security.jwt.secret:change-me-please-a-very-long-demo-signing-secret-key-0123456789}") String secret,
+            @Value("${security.jwt.secret:dev-only-insecure-fallback-secret-change-me-0123456789abcdef}") String secret,
             @Value("${security.jwt.expiration-ms:86400000}") long expirationMs) {
         // HS256 requires a key of at least 256 bits (32 bytes).
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));

@@ -96,7 +96,7 @@ services:
       SPRING_DATASOURCE_USERNAME: usersvc
       SPRING_DATASOURCE_PASSWORD: usersvc
       # Shared JWT secret — user-service signs, cart/order verify. Keep identical.
-      SECURITY_JWT_SECRET: change-me-please-a-very-long-demo-signing-secret-key-0123456789
+      SECURITY_JWT_SECRET: ${SECURITY_JWT_SECRET:?set SECURITY_JWT_SECRET in .env (copy .env.example)}
     ports:
       - "8082:8082"
     depends_on:
@@ -111,7 +111,7 @@ services:
       SPRING_DATASOURCE_PASSWORD: cartsvc
       SERVICES_PRODUCT_URL: http://product-service:8081
       SERVICES_USER_URL: http://user-service:8082
-      SECURITY_JWT_SECRET: change-me-please-a-very-long-demo-signing-secret-key-0123456789
+      SECURITY_JWT_SECRET: ${SECURITY_JWT_SECRET:?set SECURITY_JWT_SECRET in .env (copy .env.example)}
     ports:
       - "8083:8083"
     depends_on:
@@ -130,7 +130,7 @@ services:
       SPRING_DATASOURCE_PASSWORD: ordersvc
       SERVICES_CART_URL: http://cart-service:8083
       SERVICES_USER_URL: http://user-service:8082
-      SECURITY_JWT_SECRET: change-me-please-a-very-long-demo-signing-secret-key-0123456789
+      SECURITY_JWT_SECRET: ${SECURITY_JWT_SECRET:?set SECURITY_JWT_SECRET in .env (copy .env.example)}
     ports:
       - "8084:8084"
     depends_on:

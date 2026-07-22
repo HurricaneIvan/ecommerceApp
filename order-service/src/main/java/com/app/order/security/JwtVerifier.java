@@ -21,7 +21,7 @@ public class JwtVerifier {
     private final SecretKey key;
 
     public JwtVerifier(
-            @Value("${security.jwt.secret:change-me-please-a-very-long-demo-signing-secret-key-0123456789}") String secret) {
+            @Value("${security.jwt.secret:dev-only-insecure-fallback-secret-change-me-0123456789abcdef}") String secret) {
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
 

@@ -61,7 +61,10 @@ SPA stores the token + user in `localStorage`, sends it as `Authorization: Beare
 to act as another user. product-service and user-service stay open (browsing,
 login, register need no token). The three services share the HMAC secret via
 `SECURITY_JWT_SECRET` (user-service signs; cart/order verify) — it **must be
-identical** across them. Because order-service calls cart-service on the user's
+identical** across them. The real value lives in an **untracked `.env`**
+(gitignored; copy `.env.example` and set your own); docker-compose loads it and
+requires it, failing fast if unset. Runs outside Docker fall back to an insecure
+dev default. Because order-service calls cart-service on the user's
 behalf, it **forwards the caller's Bearer token** on those internal calls, which
 cart-service verifies the same way.
 
@@ -93,6 +96,7 @@ identical to the monolith, so **the frontend needs no changes**.
 ## Running the whole stack (Docker)
 
 ```bash
+cp .env.example .env      # then set a strong SECURITY_JWT_SECRET (required)
 docker compose up --build
 ```
 
