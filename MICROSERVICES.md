@@ -49,11 +49,21 @@ Each service is a **standalone Maven project** with its own `pom.xml` and
 
 `user-service` also owns auth (`POST /api/auth/register`, `POST /api/auth/login`),
 routed through the gateway. Passwords are **BCrypt**-hashed (`spring-security-crypto`,
-not the full security starter — endpoints stay open) and login/register issue a
-**JWT** (`jjwt`). The `User` entity gained a `password` column (`@JsonIgnore`, never
-serialized out). The SPA stores the token + user in `localStorage`, sends it as
-`Authorization: Bearer` (the gateway forwards it), and gates cart/checkout on being
-signed in. Backend enforcement of the token in cart/order is the natural next step.
+not the full security starter) and login/register issue a **JWT** (`jjwt`). The
+`User` entity gained a `password` column (`@JsonIgnore`, never serialized out). The
+SPA stores the token + user in `localStorage`, sends it as `Authorization: Bearer`
+(the gateway forwards it), and gates cart/checkout on being signed in.
+
+**Enforcement.** cart-service and order-service each run a `JwtAuthFilter` over
+`/api/**` that requires a valid, unexpired Bearer JWT whose **subject matches the
+`X-User-ID` header** — otherwise 401 (missing/invalid token) or 403 (subject ≠
+`X-User-ID`). This closes the spoofing hole where any client could set `X-User-ID`
+to act as another user. product-service and user-service stay open (browsing,
+login, register need no token). The three services share the HMAC secret via
+`SECURITY_JWT_SECRET` (user-service signs; cart/order verify) — it **must be
+identical** across them. Because order-service calls cart-service on the user's
+behalf, it **forwards the caller's Bearer token** on those internal calls, which
+cart-service verifies the same way.
 
 > Seeded users (from `npm run seed`) have no password, so they can't log in —
 > create an account via the storefront's **Sign in → Create an account** flow.

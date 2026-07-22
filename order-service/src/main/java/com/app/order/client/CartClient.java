@@ -23,19 +23,21 @@ public class CartClient {
         this.restClient = builder.baseUrl(cartUrl).build();
     }
 
-    public List<CartLineDTO> getCart(String userId) {
+    public List<CartLineDTO> getCart(String userId, String bearerToken) {
         List<CartLineDTO> lines = restClient.get()
                 .uri("/api/cart")
                 .header(USER_HEADER, userId)
+                .header("Authorization", bearerToken)
                 .retrieve()
                 .body(new ParameterizedTypeReference<List<CartLineDTO>>() {});
         return lines == null ? List.of() : lines;
     }
 
-    public void clearCart(String userId) {
+    public void clearCart(String userId, String bearerToken) {
         restClient.delete()
                 .uri("/api/cart")
                 .header(USER_HEADER, userId)
+                .header("Authorization", bearerToken)
                 .retrieve()
                 .toBodilessEntity();
     }

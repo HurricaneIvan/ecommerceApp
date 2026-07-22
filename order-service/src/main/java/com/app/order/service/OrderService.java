@@ -24,8 +24,8 @@ public class OrderService {
     private final UserClient userClient;
     private final OrderRepository orderRepository;
 
-    public Optional<OrderResponse> createOrder(String userId) {
-        List<CartLineDTO> cartItems = cartClient.getCart(userId);
+    public Optional<OrderResponse> createOrder(String userId, String bearerToken) {
+        List<CartLineDTO> cartItems = cartClient.getCart(userId, bearerToken);
         if (cartItems.isEmpty()) {
             return Optional.empty();
         }
@@ -53,7 +53,7 @@ public class OrderService {
         order.setItems(orderItems);
         Order savedOrder = orderRepository.save(order);
 
-        cartClient.clearCart(userId);
+        cartClient.clearCart(userId, bearerToken);
 
         return Optional.of(mapToOrderResponse(savedOrder));
     }

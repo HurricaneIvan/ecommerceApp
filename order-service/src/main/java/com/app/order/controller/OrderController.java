@@ -21,8 +21,11 @@ public class OrderController {
     private OrderService orderService;
 
     @PostMapping
-    public ResponseEntity<OrderResponse> createOrder(@RequestHeader("X-User-ID") String userId) {
-        return orderService.createOrder(userId)
+    public ResponseEntity<OrderResponse> createOrder(
+            @RequestHeader("X-User-ID") String userId,
+            @RequestHeader("Authorization") String authorization) {
+        // Forward the caller's token to cart-service, which also enforces it.
+        return orderService.createOrder(userId, authorization)
                 .map(orderResponse -> new ResponseEntity<>(orderResponse, HttpStatus.CREATED))
                 .orElseGet(() -> ResponseEntity.badRequest().build());
     }
