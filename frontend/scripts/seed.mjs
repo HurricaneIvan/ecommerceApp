@@ -1,9 +1,11 @@
-// Seeds the ecom-application API with sample products and one demo customer.
-// The H2 DB uses ddl-auto=create, so it's wiped on every backend restart —
-// re-run this after each boot.
+// Seeds the ecom-application API with sample products and one demo customer,
+// registered WITH a password so you can log in as them.
 //
 //   node scripts/seed.mjs            (defaults to http://localhost:8080)
 //   API=http://localhost:8080 node scripts/seed.mjs
+//
+// Services use Postgres, so data persists across restarts. Re-running is safe:
+// the demo user is created once (skipped if it already exists).
 
 const API = process.env.API ?? 'http://localhost:8080'
 
@@ -84,6 +86,7 @@ const demoUser = {
   lastName: 'Customer',
   email: 'demo@example.com',
   phone: '555-0100',
+  password: 'demo1234',
   address: {
     street: '1 Infinite Loop',
     city: 'Cupertino',
@@ -116,16 +119,21 @@ async function main() {
     console.log(`  + product ${created?.id ?? '?'}  ${p.name}`)
   }
 
-  await post('/api/user', demoUser)
-  // Fetch users to report the demo user's id (usually 1 on a fresh DB).
-  const users = await fetch(`${API}/api/users`).then((r) => r.json())
-  const demo = users.find((u) => u.email === demoUser.email)
+  // Register the demo customer WITH a password so it can log in. On a re-seed the
+  // email already exists and register returns 409 — fall back to looking it up.
+  let demo
+  try {
+    const res = await post('/api/auth/register', demoUser)
+    demo = res.user
+  } catch {
+    const users = await fetch(`${API}/api/users`).then((r) => r.json())
+    demo = users.find((u) => u.email === demoUser.email)
+  }
   console.log(`  + user ${demo?.id ?? '?'}  ${demoUser.firstName} ${demoUser.lastName}`)
 
   console.log('\nDone.')
-  console.log(
-    `Demo user id = ${demo?.id ?? '(check /api/users)'} — set it in the storefront if it isn't 1 (localStorage key "ecom.userId").`,
-  )
+  console.log(`Demo login:  ${demoUser.email}  /  ${demoUser.password}`)
+  console.log('Open the storefront, Sign in with those credentials, and shop.')
 }
 
 main().catch((e) => {
